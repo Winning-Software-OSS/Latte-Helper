@@ -1,6 +1,7 @@
 name: PHP CI
 
 on:
+  workflow_call:
   pull_request:
     branches:
       - main
@@ -27,6 +28,9 @@ jobs:
 
       - name: Install dependencies
         run: composer install --no-progress --no-interaction --prefer-dist
+
+      - name: Audit dependencies
+        run: composer audit
 
       - name: Run PHPStan
         run: composer stan

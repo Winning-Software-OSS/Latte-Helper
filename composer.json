@@ -26,7 +26,7 @@
   "scripts": {
     "stan": "./vendor/bin/phpstan analyse --no-progress -c phpstan.neon",
     "unit": "php -d memory_limit=1G ./vendor/bin/phpunit --testdox --colors=always --coverage-text --coverage-clover=coverage.xml",
-    "test": "php -d xdebug.mode=coverage ./vendor/bin/phpunit --testdox --colors=always --coverage-html coverage --coverage-clover coverage/coverage.xml --testdox-html coverage/testdox.html && composer badge",
+    "test": "php -d xdebug.mode=coverage ./vendor/bin/phpunit --testdox --colors=always --coverage-html coverage --coverage-clover coverage/coverage.xml --testdox-html coverage/testdox.html",
     "cs": "./vendor/bin/php-cs-fixer fix --dry-run --diff --allow-risky=yes"
   },
   "license": "GPL-3.0-or-later"
