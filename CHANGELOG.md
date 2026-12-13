@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.1] - 2026-12-13
+### Changed
+- Removed broken `composer badge` command from `composer test` command definition.
+
+### Changed
+- Updated CI pipelines to include `composer audit` step.
+
 ## [2.0.0] - 2026-09-01
 ### Changed
 - Changed vendor name to `winningsoftware`.
