@@ -1,0 +1,75 @@
+name: Release
+on:
+  push:
+    branches:
+      - main
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yaml
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Determine bump from PR label
+        id: bump
+        run: |
+          labels=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" \
+            --jq '.[0].labels[].name')
+          if grep -qx 'major' <<< "$labels"; then bump=major
+          elif grep -qx 'minor' <<< "$labels"; then bump=minor
+          elif grep -qx 'patch' <<< "$labels"; then bump=patch
+          else bump=none
+          fi
+          echo "bump=$bump" >> "$GITHUB_OUTPUT"
+          echo "Bump: $bump"
+      - name: Calculate next version
+        id: version
+        if: steps.bump.outputs.bump != 'none'
+        run: |
+          latest=$(git tag --list | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1)
+          latest=${latest:-0.0.0}
+          IFS=. read -r major minor patch <<< "$latest"
+          case "${{ steps.bump.outputs.bump }}" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+          esac
+          echo "version=$major.$minor.$patch" >> "$GITHUB_OUTPUT"
+          echo "Release: $latest -> $major.$minor.$patch"
+      - name: Update README version badge
+        if: steps.bump.outputs.bump != 'none'
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          sed -i -E \
+            -e "s#(img.shields.io/badge/Version-)[0-9]+\.[0-9]+\.[0-9]+(-blue)#\1${v}\2#" \
+            -e "s#(alt=\"Version )[0-9]+\.[0-9]+\.[0-9]+(\")#\1${v}\2#" \
+            README.md
+      - name: Commit README, tag and push
+        if: steps.bump.outputs.bump != 'none'
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet README.md; then
+            git add README.md
+            git commit -m "Update version badge to ${v} [skip ci]"
+          fi
+          git tag "$v"
+          git push origin HEAD:main "$v"
+      - name: Create GitHub release
+        if: steps.bump.outputs.bump != 'none'
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          gh release create "$v" --title "$v" --generate-notes --verify-tag
