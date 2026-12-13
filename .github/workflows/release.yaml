@@ -39,7 +39,17 @@ jobs:
         if: steps.bump.outputs.bump != 'none'
         run: |
           latest=$(git tag --list | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1)
-          latest=${latest:-0.0.0}
+          if [ -z "$latest" ]; then
+            # No release history: first release uses the newest CHANGELOG version.
+            first=$(grep -m1 -oE '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' CHANGELOG.md | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+            if [ -z "$first" ]; then
+              echo "No tags and no version found in CHANGELOG.md" >&2
+              exit 1
+            fi
+            echo "version=$first" >> "$GITHUB_OUTPUT"
+            echo "First release: $first (from CHANGELOG.md)"
+            exit 0
+          fi
           IFS=. read -r major minor patch <<< "$latest"
           case "${{ steps.bump.outputs.bump }}" in
             major) major=$((major + 1)); minor=0; patch=0 ;;
